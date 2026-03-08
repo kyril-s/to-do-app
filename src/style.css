@@ -113,7 +113,7 @@ body {
   margin-bottom: var(--todo-space-md);
 }
 
-h1 {
+.todo-title {
   font-size: var(--todo-text-xl);
   line-height: var(--todo-leading-tight);
   letter-spacing: var(--todo-tracking-tight);
@@ -130,7 +130,7 @@ h1 {
   margin-bottom: var(--todo-space-md);
 }
 
-#todo-input {
+.todo-input {
   width: 100%;
   border: var(--todo-border-thick);
   border-radius: var(--todo-radius-md);
@@ -141,11 +141,11 @@ h1 {
   transition: border-color var(--todo-transition-fast), background-color var(--todo-transition-fast);
 }
 
-#todo-input::placeholder {
+.todo-input::placeholder {
   color: var(--todo-clr-on-surface-text-muted);
 }
 
-#todo-input:focus-visible,
+.todo-input:focus-visible,
 .btn:focus-visible {
   outline: var(--todo-focus-ring-width) solid var(--todo-clr-on-surface-interactive-focus-ring);
   outline-offset: var(--todo-focus-ring-offset);
@@ -198,6 +198,10 @@ h1 {
   list-style: none;
   display: grid;
   gap: var(--todo-space-sm);
+}
+
+.todo-items-container {
+  display: grid;
 }
 
 .todo-item {

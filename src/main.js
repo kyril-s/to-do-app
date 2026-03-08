@@ -13,12 +13,13 @@ let currentHue = 220
 const APP_TEMPLATE = `
   <main class="todo-app">
     <header class="todo-header">
-      <h1>To-Do List</h1>
+      <h1 class="todo-title">To-Do List</h1>
     </header>
 
     <form id="todo-form" class="todo-form">
       <label for="todo-input" class="sr-only">New todo</label>
       <input
+        class="todo-input"
         id="todo-input"
         name="todo"
         type="text"
@@ -28,8 +29,10 @@ const APP_TEMPLATE = `
       <button class="btn btn-primary" type="submit">Add</button>
     </form>
 
-    <p id="empty-state" class="empty-state">No todos yet. Add your first one.</p>
-    <ul id="todo-list" class="todo-list"></ul>
+    <section class="todo-items-container" aria-live="polite">
+      <p id="empty-state" class="empty-state">No todos yet. Add your first one.</p>
+      <ul id="todo-list" class="todo-list"></ul>
+    </section>
   </main>
 `
 
