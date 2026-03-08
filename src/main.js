@@ -1,4 +1,5 @@
 import './style.css'
+import { supabase } from './supabase.js'
 
 /* ------------------------------------------------------------------
  * App bootstrap + state
@@ -133,7 +134,8 @@ function createTodo(text) {
   return {
     id: crypto.randomUUID(),
     text,
-    completed: false,
+    is_complete: false,
+    created_at: new Date().toISOString(),
   }
 }
 
@@ -161,14 +163,14 @@ function renderTodos() {
   todoList.innerHTML = todos
     .map(
       (todo) => `
-        <li class="todo-item${todo.completed ? ' is-complete' : ''}">
+        <li class="todo-item${todo.is_complete ? ' is-complete' : ''}">
           <label class="todo-label">
             <input
               class="todo-toggle"
               type="checkbox"
               data-action="toggle"
               data-id="${todo.id}"
-              ${todo.completed ? 'checked' : ''}
+              ${todo.is_complete ? 'checked' : ''}
             />
             <span>${escapeHtml(todo.text)}</span>
           </label>
@@ -197,19 +199,28 @@ function renderTodos() {
  * Event handlers
  * ------------------------------------------------------------------ */
 
-todoForm.addEventListener('submit', (event) => {
+todoForm.addEventListener('submit', async (event) => {
   event.preventDefault()
 
   const text = todoInput.value.trim()
   if (!text) return
 
-  todos = [createTodo(text), ...todos]
+  const { error } = await supabase.from('todos').insert({
+    text,
+    is_complete: false,
+  })
+
+  if (error) {
+    console.error('Failed to add todo to Supabase:', error)
+    return
+  }
+
   todoInput.value = ''
   todoInput.focus()
-  renderTodos()
+  await loadTodos()
 })
 
-todoList.addEventListener('click', (event) => {
+todoList.addEventListener('click', async (event) => {
   const target = event.target
   if (!(target instanceof HTMLElement)) return
 
@@ -220,15 +231,60 @@ todoList.addEventListener('click', (event) => {
   if (!action || !id) return
 
   if (action === 'delete') {
-    todos = todos.filter((todo) => todo.id !== id)
-  } else if (action === 'toggle') {
-    todos = todos.map((todo) =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    )
+    const todoId = Number(id)
+    if (Number.isNaN(todoId)) return
+
+    const { error } = await supabase.from('todos').delete().eq('id', todoId)
+
+    if (error) {
+      console.error('Failed to delete todo from Supabase:', error)
+      return
+    }
+
+    await loadTodos()
+    return
+  }
+})
+
+todoList.addEventListener('change', async (event) => {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement)) return
+  if (target.dataset.action !== 'toggle' || target.type !== 'checkbox') return
+
+  const todoId = Number(target.dataset.id)
+  if (Number.isNaN(todoId)) return
+
+  const newValue = target.checked
+
+  const { error } = await supabase
+    .from('todos')
+    .update({ is_complete: newValue })
+    .eq('id', todoId)
+
+  if (error) {
+    console.error('Failed to toggle todo in Supabase:', error)
+    // Revert checkbox UI if DB update fails.
+    target.checked = !newValue
+    return
   }
 
-  renderTodos()
+  await loadTodos()
 })
+
+async function loadTodos() {
+  const { data, error } = await supabase
+    .from('todos')
+    .select('id, text, is_complete, created_at')
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    console.error('Failed to load todos from Supabase:', error)
+    return
+  }
+
+  todos = data ?? []
+  renderTodos()
+}
 
 function registerOptionalThemeControls() {
   if (themeHueInput) {
@@ -251,5 +307,5 @@ function registerOptionalThemeControls() {
  * ------------------------------------------------------------------ */
 
 registerOptionalThemeControls()
-renderTodos()
 applyTheme()
+loadTodos()
